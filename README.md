@@ -39,13 +39,29 @@ npm run dev
 ---
 
 ## MongoDB Setup & Seed Instructions
-_To be completed in Phase 2._
+1. Create a MongoDB Atlas cluster (or local MongoDB instance) and copy your connection string into `backend/.env` as `MONGO_URI`.
+2. Run the idempotent seed script to insert the three initial hubs (`Ahmedabad Hub`, `Surat Hub`, and non-operational `Rajkot Hub`):
+   ```bash
+   cd backend
+   npm run seed
+   ```
 
 ## API Endpoints
-_To be completed in Phase 2._
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/auth/register` | Public | Register a new customer (role forced to `customer`) |
+| `POST` | `/api/v1/auth/login` | Public | Authenticate user and return 1h JWT |
+| `GET` | `/api/v1/hubs` | Public | List all hubs (including non-operational) |
+| `PATCH` | `/api/v1/hubs/:id` | Agent | Toggle hub `isOperational` status |
+| `POST` | `/api/v1/parcels` | Customer | Book a parcel (server-side charge calculation) |
+| `GET` | `/api/v1/parcels/my` | Customer | Get logged-in customer's parcels (newest first) |
+| `PATCH` | `/api/v1/parcels/:id/cancel` | Owner | Cancel a `booked` parcel |
+| `PATCH` | `/api/v1/parcels/:id/status` | Agent | Advance parcel status (`booked` -> `in-transit` -> `out-for-delivery` -> `delivered`) |
 
 ## Richardson Maturity Model
-_To be completed in Phase 2._
+This API implements **Richardson Maturity Model Level 2** because it models domain entities as distinct resource URIs (`/api/v1/hubs`, `/api/v1/parcels`), uses standard HTTP methods (`GET`, `POST`, `PATCH`) for operations, and returns semantically accurate HTTP status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`).
+It does not implement Level 3 (HATEOAS), as responses return structured JSON data without hypermedia navigation links.
 
 ## Frontend Bundle Size (Before vs After Lazy Loading)
 _To be completed in Phase 3._
