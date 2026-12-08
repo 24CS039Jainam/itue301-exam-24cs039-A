@@ -64,7 +64,11 @@ This API implements **Richardson Maturity Model Level 2** because it models doma
 It does not implement Level 3 (HATEOAS), as responses return structured JSON data without hypermedia navigation links.
 
 ## Frontend Bundle Size (Before vs After Lazy Loading)
-_To be completed in Phase 3._
+
+| Build | Main JS Bundle | Gzip Size | AgentPanel Chunk |
+| :--- | :--- | :--- | :--- |
+| Before (Static Import) | `270.57 kB` (`index-MTSNRqY6.js`) | `85.42 kB` | Included in main bundle |
+| After (`React.lazy` + `Suspense`) | `272.10 kB` (`index-N5D9J_6c.js`) | `86.05 kB` | `0.49 kB` (`AgentPanel-DcsosRdu.js`, gzip `0.30 kB`) |
 
 ## Cache MISS / HIT Timing Analysis
 _To be completed in Phase 4._

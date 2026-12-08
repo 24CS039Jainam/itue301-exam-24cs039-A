@@ -1,11 +1,45 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../services/api';
 
 export default function BookParcelPage() {
+  const { token } = useAuth();
+  const [hubs, setHubs] = useState([]);
+  const [hubsLoading, setHubsLoading] = useState(true);
+
   const [originHubId, setOriginHubId] = useState('');
   const [destinationCity, setDestinationCity] = useState('');
   const [weightKg, setWeightKg] = useState('1');
   const [serviceType, setServiceType] = useState('standard');
-  const [message, setMessage] = useState('');
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [bookedTrackingId, setBookedTrackingId] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    async function loadHubs() {
+      try {
+        const data = await apiRequest('/hubs');
+        if (active) {
+          const operationalHubs = (data.hubs || []).filter((h) => h.isOperational);
+          setHubs(operationalHubs);
+        }
+      } catch (err) {
+        if (active) {
+          setError(err.message || 'Failed to load operational hubs.');
+        }
+      } finally {
+        if (active) {
+          setHubsLoading(false);
+        }
+      }
+    }
+    loadHubs();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Derived during render (not stored in separate state)
   const numericWeight = parseFloat(weightKg) || 0;
@@ -13,11 +47,33 @@ export default function BookParcelPage() {
   const estimatedCharge =
     serviceType === 'express' ? Math.round(baseCharge * 1.5) : Math.round(baseCharge);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setMessage(
-      `Ready to book parcel to ${destinationCity || 'destination'} (${weightKg} kg, ${serviceType}). Backend API will be connected in Phase 3.`
-    );
+    setError('');
+    setBookedTrackingId('');
+    setLoading(true);
+
+    try {
+      const data = await apiRequest('/parcels', {
+        method: 'POST',
+        token,
+        body: {
+          originHubId,
+          destinationCity: destinationCity.trim(),
+          weightKg: Number(weightKg),
+          serviceType,
+        },
+      });
+
+      setBookedTrackingId(data.parcel.trackingId);
+      setDestinationCity('');
+      setWeightKg('1');
+      setServiceType('standard');
+    } catch (err) {
+      setError(err.message || 'Failed to book parcel.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -26,7 +82,12 @@ export default function BookParcelPage() {
         <h1>Book a Parcel</h1>
         <p className="subtitle">Enter parcel details to calculate charge and book shipment</p>
 
-        {message && <div className="alert alert-info">{message}</div>}
+        {error && <div className="alert alert-error">{error}</div>}
+        {bookedTrackingId && (
+          <div className="alert alert-info">
+            Parcel booked successfully! Tracking ID: <strong>{bookedTrackingId}</strong>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="form">
           <div className="form-group">
@@ -35,12 +96,17 @@ export default function BookParcelPage() {
               id="originHubId"
               value={originHubId}
               onChange={(e) => setOriginHubId(e.target.value)}
+              disabled={hubsLoading}
               required
             >
-              <option value="">Select origin hub</option>
-              <option value="hub-ahmedabad">Ahmedabad Central Hub</option>
-              <option value="hub-surat">Surat South Hub</option>
-              <option value="hub-vadodara">Vadodara East Hub</option>
+              <option value="">
+                {hubsLoading ? 'Loading operational hubs...' : 'Select origin hub'}
+              </option>
+              {hubs.map((hub) => (
+                <option key={hub._id} value={hub._id}>
+                  {hub.name} ({hub.city} - {hub.pincode})
+                </option>
+              ))}
             </select>
           </div>
 
@@ -89,8 +155,8 @@ export default function BookParcelPage() {
             <strong>Rs. {estimatedCharge}</strong>
           </div>
 
-          <button type="submit" className="btn btn-primary btn-full">
-            Book Parcel
+          <button type="submit" className="btn btn-primary btn-full" disabled={loading || hubsLoading}>
+            {loading ? 'Booking...' : 'Book Parcel'}
           </button>
         </form>
       </div>
