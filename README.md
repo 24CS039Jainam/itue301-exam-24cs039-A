@@ -71,7 +71,15 @@ It does not implement Level 3 (HATEOAS), as responses return structured JSON dat
 | After (`React.lazy` + `Suspense`) | `272.10 kB` (`index-N5D9J_6c.js`) | `86.05 kB` | `0.49 kB` (`AgentPanel-DcsosRdu.js`, gzip `0.30 kB`) |
 
 ## Cache MISS / HIT Timing Analysis
-_To be completed in Phase 4._
+
+| Trial | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
+| :--- | :--- | :--- |
+| 1 | _TBD_ | _TBD_ |
+| 2 | _TBD_ | _TBD_ |
+| 3 | _TBD_ | _TBD_ |
+| **Average** | **_TBD_** | **_TBD_** |
+
+_Interpretation: To be added after collecting genuine Thunder Client / Postman measurements._
 
 ## Scaling Analysis
-_To be completed in Phase 4._
+When the backend is scaled horizontally across three load-balanced Node.js instances, each instance maintains its own isolated in-memory `node-cache`, so invalidating `hubs:all` on one instance leaves stale data on the other two until their 60-second TTL expires. Similarly, `EventEmitter` events are strictly local to a single Node.js process and are not durable—if an instance crashes before the 2-second notification completes, the event is lost. To scale reliably, replace `node-cache` with a shared **Redis** cache so all instances read and invalidate the same key, and replace in-process `EventEmitter` with a distributed **message queue** (e.g., RabbitMQ or BullMQ/Redis) while keeping all application instances stateless.

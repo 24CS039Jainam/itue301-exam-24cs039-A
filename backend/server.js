@@ -9,9 +9,12 @@ const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/authRoutes');
 const hubRoutes = require('./routes/hubRoutes');
 const parcelRoutes = require('./routes/parcelRoutes');
+const registerNotificationListeners = require('./listeners/notificationListener');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+registerNotificationListeners();
 const dns = require('node:dns');
 dns.setServers(['8.8.8.8', '8.8.4.4']);
 // Middleware order: requestLogger -> CORS -> express.json() -> routers -> 404 -> errorHandler
